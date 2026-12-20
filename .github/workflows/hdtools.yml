@@ -1,0 +1,26 @@
+name: HD Tools APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: "8.9"}
+      - uses: actions/cache@v4
+        with: {path: ~/.android/debug.keystore, key: hdtools-keystore}
+      - name: Build APK
+        run: gradle --console=plain :app:assembleDebug
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk HDTools.apk
+          gh release create "hdtools-${{ github.run_number }}" HDTools.apk --title "HD Tools ${{ github.run_number }}" --notes "Build ${{ github.run_number }}" --target "${{ github.sha }}" --latest
